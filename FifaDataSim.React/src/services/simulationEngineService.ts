@@ -2,8 +2,7 @@
 import type { Country } from "../types/country";
 
 export class SimulationEngineService {
-    static readonly BASE_HOME_GOALS = 1.35;
-    static readonly BASE_AWAY_GOALS = 1.05;
+    static readonly BASE_EXPECTED_GOALS = 1.20;
 
     static readonly STRENGTH_SENSITIVITY = 0.012;
 
@@ -74,58 +73,35 @@ export class SimulationEngineService {
         neutralVenue = false
     ): { home: number; away: number } {
 
-        // Clamp team attributes to their valid ranges
-        const homeAttack = this.clamp(
-            home.strength_attack, 1, 100
-        );
+        const homeAttack = this.clamp(home.strength_attack, 1, 100);
+        const homeDefence = this.clamp(home.strength_defence, 1, 100);
 
-        const homeDefence = this.clamp(
-            home.strength_defence, 1, 100
-        );
+        const awayAttack = this.clamp(away.strength_attack, 1, 100);
+        const awayDefence = this.clamp(away.strength_defence, 1, 100);
 
-        const awayAttack = this.clamp(
-            away.strength_attack, 1, 100
-        );
-
-        const awayDefence = this.clamp(
-            away.strength_defence, 1, 100
-        );
-
-        // Compare each team's attack against the opposition's defence
-        const homeStrengthDifference =
-            homeAttack - awayDefence;
-
-        const awayStrengthDifference =
-            awayAttack - homeDefence;
-
-        // Calculate attacking effectiveness
         const homeStrengthFactor = Math.exp(
-            homeStrengthDifference *
-            this.STRENGTH_SENSITIVITY
+            (homeAttack - awayDefence) * this.STRENGTH_SENSITIVITY
         );
 
         const awayStrengthFactor = Math.exp(
-            awayStrengthDifference *
-            this.STRENGTH_SENSITIVITY
+            (awayAttack - homeDefence) * this.STRENGTH_SENSITIVITY
         );
 
-        // Apply home advantage, unless playing at a neutral venue
         const homeAdvantage = neutralVenue
-            ? 1
+            ? 1.0
             : this.clamp(
                 home.home_advantage ?? this.DEFAULT_HOME_ADVANTAGE,
-                this.DEFAULT_HOME_ADVANTAGE,
+                1.0,
                 this.MAX_HOME_ADVANTAGE
             );
 
-        // Calculate expected goals
         const homeLambda =
-            this.BASE_HOME_GOALS *
-            homeAdvantage *
-            homeStrengthFactor;
+            this.BASE_EXPECTED_GOALS *
+            homeStrengthFactor *
+            homeAdvantage;
 
         const awayLambda =
-            this.BASE_AWAY_GOALS *
+            this.BASE_EXPECTED_GOALS *
             awayStrengthFactor;
 
         return {
